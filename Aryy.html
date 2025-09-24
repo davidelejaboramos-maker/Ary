@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>🎀 Carta Para Mi Niña 🎀</title>
+  <meta name="theme-color" content="#ff6fa9" />
+  <style>
+    :root{
+      --bg1:#ffdde1; /* rosa muy claro */
+      --bg2:#ee9ca7; /* rosa */
+      --card:#ffffffee;
+      --text:#36263a;
+      --accent:#ff4d88;
+      --accent-2:#ff8fb7;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji"}
+    body{
+      background: radial-gradient(1200px 800px at 70% -10%, #ffe3ec 0%, transparent 60%),
+                  linear-gradient(135deg, var(--bg1), var(--bg2));
+      color:var(--text);
+      overflow:hidden;
+    }
+
+    /* corazones flotando */
+    .hearts{position:fixed;inset:0;pointer-events:none;z-index:0}
+    .heart{position:absolute;font-size:16px;opacity:0.9;filter:drop-shadow(0 2px 2px #0001);animation: floatUp linear forwards}
+    @keyframes floatUp{ to { transform: translateY(-110vh) rotate(360deg); opacity: 0.3 } }
+
+    /* contenedor principal */
+    .wrap{position:relative;z-index:2;display:grid;place-items:center;height:100%;padding:24px}
+
+    .card{
+      width:min(680px, 95vw);
+      background: var(--card);
+      border-radius:24px;
+      box-shadow:0 20px 60px #00000022, inset 0 1px 0 #fff7;
+      padding:28px 24px 20px;
+      backdrop-filter: blur(6px) saturate(120%);
+      border:1px solid #fff6;
+    }
+
+    .header{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px
+    }
+    .title{font-weight:800;letter-spacing:.3px;font-size:1.2rem}
+    .controls{display:flex;gap:8px}
+    button{
+      border:none;border-radius:999px;padding:10px 14px;cursor:pointer;font-weight:600
+    }
+    .primary{background:var(--accent);color:white;box-shadow:0 8px 20px #ff4d8840}
+    .ghost{background:#ffffff; color:var(--accent); border:1px solid #ffd0e0}
+    .primary:active{transform:translateY(1px)}
+
+    .envelope{
+      margin:8px auto 18px; width:160px; height:120px; position:relative; cursor:pointer;
+      transition: transform .6s cubic-bezier(.2,.7,.2,1);
+    }
+    .envelope:hover{ transform: translateY(-2px) }
+    .env-body{ width:100%; height:100%; background:#fff; border-radius:12px; box-shadow:0 8px 20px #0000001a; }
+    .env-flap{ position:absolute; inset:0; clip-path: polygon(0 0, 100% 0, 50% 65%); background:linear-gradient(#ffd6e6,#fff); border-top-left-radius:12px; border-top-right-radius:12px; transform-origin: top; transition: transform .8s ease }
+    .envelope.open .env-flap{ transform: rotateX(180deg) }
+
+    .letter{
+      overflow:hidden; max-height:0; opacity:0; transition:max-height 1.1s ease, opacity .8s ease .2s;
+    }
+    .letter.show{ max-height:60vh; opacity:1 }
+
+    .content{line-height:1.7; font-size:1.06rem}
+    .content p{margin:0 0 12px}
+    .content p strong{background:linear-gradient(transparent 60%, #ffe4f1 60%);padding:0 4px;border-radius:6px}
+    .signature{margin-top:8px;opacity:.8;font-style:italic}
+
+    .progress{height:4px;background:#ffd1e4;border-radius:999px;overflow:hidden;margin:12px 0}
+    .bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .3s}
+
+    /* confeti canvas */
+    #confetti{position:fixed;inset:0;pointer-events:none;z-index:3}
+
+    .footerHint{font-size:.9rem;opacity:.8;text-align:center;margin-top:10px}
+    .small{font-size:.85rem;opacity:.7}
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <div class="hearts" id="hearts"></div>
+
+  <div class="wrap">
+    <div class="card" role="region" aria-label="Carta interactiva de cumpleaños">
+      <div class="header">
+        <div class="title">Para: <span id="nombre">Mi Niña Hermosa Ary<3</span> 💖</div>
+        <div class="controls">
+          <button id="btnPlay" class="ghost" aria-label="Reproducir / Pausar música">▶ Música</button>
+          <button id="btnOpen" class="primary" aria-label="Abrir carta">Abrir carta</button>
+        </div>
+      </div>
+
+      <div class="envelope" id="envelope" aria-hidden="true">
+        <div class="env-flap"></div>
+        <div class="env-body"></div>
+      </div>
+
+      <div class="progress" aria-hidden="true"><div class="bar" id="bar"></div></div>
+
+      <div class="letter" id="letter" aria-live="polite">
+        <div class="content" id="text"></div>
+        <p class="signature" id="sign">Con todo mi amor, — <strong>Tu persona favorita</strong> ❤</p>
+      </div>
+
+      <p class="footerHint small">Si llegas a leer esto significa que me debes muchos besitos cuando nos volvamos a ver corazón ❤️🥹.</p>
+    </div>
+  </div>
+
+  <!-- Audio: coloca un archivo .mp3 en la misma carpeta y renómbralo a "cancion.mp3" -->
+  <audio id="audio" preload="auto" src="cancion.mp3.mp3"></audio>
+
+  <script>
+  /* ==============================
+     🔧 Personaliza aquí
+     ============================== */
+  const CONFIG = {
+    nombre: "Mi Niña Hermosa Ary <3",
+    lineas: [
+      "Feliz cumpleaños, mi vida ✨",
+      "Hoy celebro a la persona que ilumina mis días.",
+      "Gracias por tu risa, tu paciencia y tu cariño infinito.",
+      "Contigo aprendí que el hogar tiene tu abrazo.",
+      "Prometo seguir sumando recuerdos, viajes y locuras a tu lado.",
+      "Te amo más de lo que estas palabras pueden decir."
+    ],
+    firma: "Con todo mi amor, — Tu Niño ❤️🥺",
+    velocidad: 120,     // ms por carácter
+    pausaEntreLineas: 500, // ms entre líneas
+    confetiAlFinal: true
+  };
+
+  // Aplica nombre y firma
+  document.getElementById('nombre').textContent = CONFIG.nombre || 'Mi Amor';
+  document.getElementById('sign').innerHTML = CONFIG.firma || document.getElementById('sign').innerHTML;
+
+  /* ==============================
+     💌 Lógica de la carta
+     ============================== */
+  const textEl = document.getElementById('text');
+  const bar = document.getElementById('bar');
+  const btnOpen = document.getElementById('btnOpen');
+  const envelope = document.getElementById('envelope');
+  const letter = document.getElementById('letter');
+  const audio = document.getElementById('audio');
+  const btnPlay = document.getElementById('btnPlay');
+
+  let opened = false;
+
+  // Música
+  function toggleAudio(){
+    if(audio.paused){ audio.play().catch(()=>{}); btnPlay.textContent = '⏸ Música'; }
+    else{ audio.pause(); btnPlay.textContent = '▶ Música'; }
+  }
+  document.addEventListener("click", function () {
+    const audio = document.getElementById("audio");
+    audio.play();
+}, { once: true });
+  btnPlay.addEventListener('click', toggleAudio);
+
+  // Abrir carta
+  btnOpen.addEventListener('click', async ()=>{
+    if(opened) return;
+    opened = true;
+    envelope.classList.add('open');
+    setTimeout(()=> letter.classList.add('show'), 400);
+    audio.play().then(()=> btnPlay.textContent='⏸ Música').catch(()=>{});
+    await typeLetter(CONFIG.lineas);
+    if(CONFIG.confetiAlFinal){ launchConfetti(150); }
+    btnOpen.disabled = true; btnOpen.textContent = '💗 Abierta';
+  });
+
+  // Efecto máquina de escribir
+  async function typeLetter(lines){
+    textEl.innerHTML = '';
+    for(let i=0;i<lines.length;i++){
+      const p = document.createElement('p');
+      textEl.appendChild(p);
+      await typeText(p, lines[i]);
+      const progress = Math.round(((i+1)/lines.length)*100);
+      bar.style.width = progress + '%';
+      await wait(CONFIG.pausaEntreLineas);
+    }
+  }
+  function typeText(node, str){
+    return new Promise(resolve=>{
+      let i=0; const t = setInterval(()=>{
+        node.textContent = str.slice(0, i++);
+        if(i>str.length){ clearInterval(t); resolve(); }
+      }, CONFIG.velocidad);
+    });
+  }
+  const wait = (ms)=> new Promise(r=> setTimeout(r, ms));
+
+  /* ==============================
+     💟 Corazones flotando
+     ============================== */
+  const hearts = document.getElementById('hearts');
+  function spawnHeart(){
+    const h = document.createElement('div');
+    h.className='heart';
+    h.textContent = ['❤','💗','💖','💘','💞'][Math.floor(Math.random()*5)];
+    const size = 16 + Math.random()*18;
+    h.style.left = (Math.random()*100) + 'vw';
+    h.style.bottom = '-10vh';
+    h.style.fontSize = size + 'px';
+    const dur = 8 + Math.random()*6;
+    h.style.animationDuration = dur + 's';
+    hearts.appendChild(h);
+    setTimeout(()=> h.remove(), dur*1000);
+  }
+  setInterval(spawnHeart, 600);
+
+  /* ==============================
+     🎊 Confeti (canvas)
+     ============================== */
+  const c = document.getElementById('confetti');
+  const ctx = c.getContext('2d');
+  function resize(){ c.width=innerWidth; c.height=innerHeight }
+  addEventListener('resize', resize); resize();
+
+  function launchConfetti(n=120){
+    const pieces = Array.from({length:n}, ()=>({
+      x: Math.random()*c.width,
+      y: -20 - Math.random()*c.height*0.2,
+      r: 2 + Math.random()*4,
+      vx: -1 + Math.random()*2,
+      vy: 2 + Math.random()*3,
+      rot: Math.random()*Math.PI,
+      vr: -0.1 + Math.random()*0.2,
+      shape: Math.random()<0.5 ? 'rect' : 'circle'
+    }));
+
+    const start = performance.now();
+    function frame(t){
+      const elapsed = t - start;
+      ctx.clearRect(0,0,c.width,c.height);
+      for(const p of pieces){
+        p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        if(p.y>c.height+20) { p.y = -20; p.x = Math.random()*c.width; }
+        ctx.save();
+        ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.globalAlpha = 0.9;
+        const hue = (p.x / c.width) * 360;
+        ctx.fillStyle = `hsl(${hue} 80% 60%)`;
+        if(p.shape==='rect') ctx.fillRect(-p.r*2, -p.r, p.r*4, p.r*2);
+        else { ctx.beginPath(); ctx.arc(0,0,p.r,0,Math.PI*2); ctx.fill(); }
+        ctx.restore();
+      }
+      if(elapsed < 5000) requestAnimationFrame(frame);
+      else ctx.clearRect(0,0,c.width,c.height);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // Accesibilidad
+  envelope.tabIndex = 0;
+  envelope.addEventListener('click', ()=> btnOpen.click());
+  envelope.addEventListener('keydown', (e)=>{ if(['Enter',' '].includes(e.key)) btnOpen.click(); });
+  </script>
+</body>
+</html>
